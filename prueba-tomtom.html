@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.tomtom.com; base-uri 'none'; form-action 'none'"><title>SM Camper · Prueba TomTom</title><style>body{font:17px system-ui,sans-serif;max-width:620px;margin:40px auto;padding:0 20px;color:#193a40;background:#f5f7f7}h1{font-size:26px}main{background:white;border:1px solid #ccd7d9;border-radius:12px;padding:24px}input,button{box-sizing:border-box;font:inherit;width:100%;padding:12px;margin:8px 0;border-radius:7px;border:1px solid #789}button{background:#17616b;color:white;cursor:pointer}button:disabled{opacity:.55}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#edf3f3;padding:14px;border-radius:8px}small{display:block;color:#47575a}</style></head><body><main><h1>SM Camper · Prueba TomTom</h1><p>Zaragoza → Salamanca. Perfil de prueba: 90 km/h, 3500 kg, dos ejes, 6,198 × 2,070 × 2,549 m, evitando peajes.</p><p>La clave se enviará a TomTom para esta consulta. Esta página no la guarda, no la imprime ni la incluye en el resultado. Puede quedar visible en los registros de red del navegador.</p><label for="key">Clave API de TomTom</label><input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="run" type="button">Probar conexión con TomTom</button><pre id="result" role="status" aria-live="polite">Esperando la consulta.</pre><small>La prueba debe abrirse desde el dominio autorizado de SM Camper. No es una validación de seguridad de la ruta.</small></main><script>
+const keyField = document.getElementById('key');
+const result = document.getElementById('result');
+const button = document.getElementById('run');
+button.addEventListener('click', async () => {
+  const key = keyField.value.trim();
+  if (!key) { result.textContent = 'Introduce tu clave API.'; return; }
+  keyField.value = '';
+  button.disabled = true;
+  result.textContent = 'Consultando TomTom…';
+  try {
+    const url = new URL('https://api.tomtom.com/routing/1/calculateRoute/41.6488,-0.8891:40.9701,-5.6635/json');
+    url.search = new URLSearchParams({key, routeType:'fastest', traffic:'false', avoid:'tollRoads', travelMode:'car', vehicleMaxSpeed:'90', vehicleWeight:'3500', vehicleNumberOfAxles:'2', vehicleLength:'6.198', vehicleWidth:'2.070', vehicleHeight:'2.549', vehicleCommercial:'false'});
+    const response = await fetch(url, {cache:'no-store', credentials:'omit', referrerPolicy:'strict-origin-when-cross-origin'});
+    if (!response.ok) { result.textContent = `Código HTTP: ${response.status}\nLa consulta no se ha completado.`; return; }
+    const data = await response.json();
+    const s = data.routes?.[0]?.summary;
+    if (!s || !Number.isFinite(s.lengthInMeters) || !Number.isFinite(s.travelTimeInSeconds)) { result.textContent = `Código HTTP: ${response.status}\nNo se ha recibido un resumen válido.`; return; }
+    const minutes = Math.round(s.travelTimeInSeconds / 60);
+    result.textContent = `Código HTTP: ${response.status}\nDistancia: ${(s.lengthInMeters / 1000).toFixed(1)} km\nConducción: ${Math.floor(minutes/60)} h ${minutes%60} min\nConsulta completada.`;
+  } catch { result.textContent = 'No se ha podido completar la conexión. Puede deberse a la red, a las restricciones de dominio o a CORS.'; }
+  finally { button.disabled = false; }
+});
+</script></body></html>
