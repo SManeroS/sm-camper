@@ -1,5 +1,11 @@
-const CACHE='sm-camper-031';
-const FILES=['./','./index.html','./style.css?v=031','./app.js?v=031','./manifest.webmanifest','./icon.svg'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(url=>new Request(new URL(url,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('sm-camper-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{const url=new URL(e.request.url),scope=new URL(self.registration.scope);if(e.request.method!=='GET'||url.origin!==scope.origin||!url.pathname.startsWith(scope.pathname))return;e.respondWith(caches.open(CACHE).then(async c=>{const hit=await c.match(e.request);if(hit)return hit;if(e.request.mode==='navigate'&&(url.pathname===scope.pathname||url.pathname===scope.pathname+'index.html'))return (await c.match(new URL('./index.html',scope)))||fetch(e.request);return fetch(e.request);}));});
+// SM Camper 0.4: conserva el alcance de la aplicación instalada.
+// No se borran cachés anteriores ni datos locales. No se guardan mapas ni consultas API.
+const CACHE='sm04-release-v1';
+const BASE=new URL(self.registration.scope);
+const FILES=['index.html','SM_Camper_04_calculador_final.html','manifest.webmanifest','icon.svg'].map(p=>new URL(p,BASE).href);
+self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(FILES.map(url=>new Request(url,{cache:'reload'})));const index=await cache.match(FILES[0]);if(!(await index.text()).includes('name="sm-camper-release" content="0.4"'))throw Error('Versión incompleta');await self.skipWaiting();})()));
+self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+self.addEventListener('message',event=>{if(event.data?.type!=='SM04_STATUS'||!event.ports[0])return;event.waitUntil((async()=>{const cache=await caches.open(CACHE);const hits=await Promise.all(FILES.map(url=>cache.match(url)));event.ports[0].postMessage({version:'0.4',ready:hits.every(Boolean)});})());});
+self.addEventListener('fetch',event=>{const req=event.request,u=new URL(req.url);if(req.method!=='GET'||u.origin!==BASE.origin)return;
+let target;if(u.pathname===BASE.pathname||u.pathname===BASE.pathname+'index.html')target=FILES[0];else target=FILES.find(f=>new URL(f).pathname===u.pathname);if(!target)return;
+event.respondWith((async()=>{const cache=await caches.open(CACHE);return (await cache.match(target))||fetch(req);})());});
