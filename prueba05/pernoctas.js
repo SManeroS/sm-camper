@@ -86,7 +86,7 @@ async function request(url,options,apply){
  const timer=setTimeout(()=>ctl.abort(),16000);q('resolve').disabled=q('go').disabled=q('demo').disabled=true;
  say('Consultando TomTom…');
  try{
-   const r=await fetch(url,{...options,signal:ctl.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+   const r=await fetch(url,{...options,signal:ctl.signal,cache:'no-store',credentials:'omit',referrerPolicy:'strict-origin-when-cross-origin'});
    if(!r.ok){const e=new Error();e.http=r.status;throw e;}
    const result=await r.json();if(dialog.open&&controller===ctl)apply(result);
  }catch(e){if(dialog.open&&controller===ctl)say(e.http===401||e.http===403?'TomTom no autorizó el acceso. Comprueba los permisos de esta API y el dominio de la clave.':e.http===429?'TomTom ha señalado un límite de solicitudes. No se ha reintentado.':e.http===400?'TomTom no ha aceptado la consulta. Prueba otro centro o categoría.':'No se pudo completar la consulta. Puedes añadir una pernocta manual; no se ha reintentado.');}
